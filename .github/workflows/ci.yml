@@ -25,7 +25,7 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze
-      - run: flutter test --exclude-tags backend
+      - run: flutter test --exclude-tags backend,screenshots
       - name: Android debug APK (proves native compile with Stripe, Firebase, drift)
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4

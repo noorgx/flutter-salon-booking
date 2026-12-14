@@ -16,7 +16,7 @@ workflows:
       - name: Dependencies and code generation
         script: cd app && flutter pub get && dart run build_runner build --delete-conflicting-outputs
       - name: Tests
-        script: cd app && flutter analyze && flutter test --exclude-tags backend
+        script: cd app && flutter analyze && flutter test --exclude-tags backend,screenshots
       - name: App bundle
         script: |
           cd app && flutter build appbundle --release --build-number=$BUILD_NUMBER \

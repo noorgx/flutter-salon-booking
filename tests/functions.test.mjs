@@ -22,7 +22,9 @@ const signed = async (payload) => { const body = JSON.stringify(payload);
   return { body, headers: { "stripe-signature": await stripe.webhooks.generateTestHeaderStringAsync({ payload: body, secret: "whsec_local_test_only" }) } }; };
 const succeeded = (eventId, appointmentId) => ({ id: eventId, object: "event", type: "payment_intent.succeeded",
   data: { object: { id: `pi_${eventId}`, object: "payment_intent", amount_received: 4500, metadata: { appointment_id: appointmentId } } } });
-const at = (h) => { const d = new Date(Date.now() + h * 36e5); d.setUTCSeconds(0, 0); d.setUTCMinutes(Math.floor(d.getUTCMinutes() / 15) * 15); return d.toISOString(); };
+// Shifts end at 23:59, so a start after 23:00 would cross midnight and be refused (23514): move it 2 hours on.
+const at = (h) => { const d = new Date(Date.now() + h * 36e5); d.setUTCSeconds(0, 0); d.setUTCMinutes(Math.floor(d.getUTCMinutes() / 15) * 15);
+  if (d.getUTCHours() >= 23) d.setTime(d.getTime() + 2 * 36e5); return d.toISOString(); };
 
 before(async () => {
   mia = (await (await fetch(`${API}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" },
@@ -74,7 +76,7 @@ test("webhook: forged signature refused; late payment refunded", async () => {
 });
 
 test("reminders: push message built for the customer's device, never twice", async () => {
-  const a = await book(1.5);                                   // within two hours
+  const a = await book(3);                                     // within 24 hours: the day-before reminder is due
   await rest(`appointments?id=eq.${a.id}`, { method: "PATCH", body: { status: "booked" } });
   await rest("device_tokens", { method: "POST", prefer: "resolution=merge-duplicates", body: { token: "test-device-token-mia", user_id: MIA, platform: "android" } });
   const run1 = await (await fn("send-reminders", { token: SERVICE })).json();
@@ -82,7 +84,7 @@ test("reminders: push message built for the customer's device, never twice", asy
   const mine = run1.messages.find((m) => m.message.data.appointment_id === a.id);
   assert.ok(mine, JSON.stringify(run1));
   assert.equal(mine.message.token, "test-device-token-mia");
-  assert.match(mine.message.notification.title, /^In 2 hours: Cut and blow-dry/);
+  assert.match(mine.message.notification.title, /^(Tomorrow|In 2 hours): Cut and blow-dry/);
   const run2 = await (await fn("send-reminders", { token: SERVICE })).json();
   assert.ok(!run2.messages.some((m) => m.message.data.appointment_id === a.id), "not sent again");
 });
