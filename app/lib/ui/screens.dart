@@ -135,6 +135,14 @@ class _BookScreenState extends ConsumerState<BookScreen> {
 class AppointmentsScreen extends ConsumerWidget {
   const AppointmentsScreen({super.key, this.onPay});
   final Future<bool> Function(Appointment)? onPay;
+
+  /// "Colour with Jo · Booked", from the cached catalogue; just the status while the catalogue is not loaded.
+  static String _describe(WidgetRef ref, Appointment a) {
+    final service = ref.watch(servicesProvider(a.salonId)).value?.where((s) => s.id == a.serviceId).firstOrNull;
+    final stylist = ref.watch(stylistsProvider(a.salonId)).value?.where((s) => s.id == a.stylistId).firstOrNull;
+    if (service == null) return a.status.label;
+    return '${service.name}${stylist == null ? '' : ' with ${stylist.name}'} · ${a.status.label}';
+  }
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appointments = ref.watch(myAppointmentsProvider).value ?? const <Appointment>[];
@@ -156,7 +164,7 @@ class AppointmentsScreen extends ConsumerWidget {
           for (final a in appointments)
             ListTile(
               title: Text(DateFormat.MMMEd().add_Hm().format(a.startsAt.toLocal())),
-              subtitle: Text(a.status.label),
+              subtitle: Text(_describe(ref, a)),
               trailing: a.status == AppointmentStatus.awaitingPayment && onPay != null
                   ? FilledButton(onPressed: () => onPay!(a), child: Text('Pay ${money(a.amountDueCents, a.currency)}'))
                   : null,

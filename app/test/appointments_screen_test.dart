@@ -44,11 +44,32 @@ void main() {
         onlineProvider.overrideWith((ref) => Stream.value(true)),
         outboxProvider.overrideWith((ref) => Stream.value(const [])),
         myAppointmentsProvider.overrideWith((ref) => Stream.value([hold])),
+        servicesProvider('s').overrideWith((ref) => Stream.value(const <Service>[])),
+        stylistsProvider('s').overrideWith((ref) => Stream.value(const <Stylist>[])),
       ],
       child: MaterialApp(home: AppointmentsScreen(onPay: (_) async => true)),
     ));
     await tester.pumpAndSettle();
     expect(find.text(r'Pay $24.00'), findsOneWidget);
     expect(find.text('Held: pay to confirm'), findsOneWidget);
+  });
+
+  testWidgets('a booked appointment names the service and the stylist', (tester) async {
+    final booked = Appointment(id: 'a2', clientRef: 'c2', salonId: 's', serviceId: 'svc', stylistId: 'st', startsAt: DateTime.utc(2027, 1, 5, 14),
+        status: AppointmentStatus.booked, amountDueCents: 0, currency: 'gbp', updatedAt: DateTime.utc(2027));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        onlineProvider.overrideWith((ref) => Stream.value(true)),
+        outboxProvider.overrideWith((ref) => Stream.value(const [])),
+        myAppointmentsProvider.overrideWith((ref) => Stream.value([booked])),
+        servicesProvider('s').overrideWith((ref) => Stream.value(const [
+              Service(id: 'svc', salonId: 's', name: 'Colour', minutes: 120, priceCents: 12000, currency: 'gbp', depositOnly: true, stylistIds: ['st']),
+            ])),
+        stylistsProvider('s').overrideWith((ref) => Stream.value(const [Stylist(id: 'st', salonId: 's', name: 'Jo')])),
+      ],
+      child: const MaterialApp(home: AppointmentsScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Colour with Jo · Booked'), findsOneWidget);
   });
 }
