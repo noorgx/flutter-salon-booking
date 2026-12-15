@@ -1,0 +1,3 @@
+tags:
+  backend: {}       # needs the local Supabase stack
+  screenshots: {}   # README images: --tags screenshots --update-goldens
