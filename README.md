@@ -6,9 +6,13 @@ phone reconnects, never twice. Own Supabase back end in the same repo.
 
 Flutter 3.50.3 · Dart 3.14 · Riverpod 3 · drift · Supabase · Stripe PaymentSheet · FCM HTTP v1 · Codemagic
 
-| Book | Offline: queued and rejected requests | Salons |
+| Salons | Book | Book, offline |
 |---|---|---|
-| ![Book](docs/screens/book.png) | ![Appointments offline](docs/screens/appointments-offline.png) | ![Salons](docs/screens/salons.png) |
+| ![Salons](docs/screens/salons.png) | ![Book](docs/screens/book.png) | ![Book offline](docs/screens/book-offline.png) |
+
+| Appointments, offline: queued and rejected requests | Appointments, synced |
+|---|---|
+| ![Appointments offline](docs/screens/appointments-offline.png) | ![Appointments online](docs/screens/appointments-online.png) |
 
 Screens rendered by `app/test/screenshots` (real widgets and fonts, sample data).
 

@@ -48,13 +48,18 @@ Future<void> loadFonts() async {
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
-Widget shell(Widget home, {bool online = true, List<OutboxData> outbox = const [], List<Appointment> appts = const []}) => ProviderScope(
+class OfflineApi extends FakeApi {
+  @override
+  Future<List<DateTime>> openSlots(String serviceId, String stylistId, DateTime day) async => throw Exception('no connection');
+}
+
+Widget shell(Widget home, {bool online = true, List<OutboxData> outbox = const [], List<Appointment> appts = const [], SalonApi? api}) => ProviderScope(
       overrides: [
         onlineProvider.overrideWith((ref) => Stream.value(online)),
         salonsProvider.overrideWith((ref) => Stream.value(salons)),
         servicesProvider('s2').overrideWith((ref) => Stream.value(services)),
         stylistsProvider('s2').overrideWith((ref) => Stream.value(stylists)),
-        apiProvider.overrideWithValue(FakeApi()),
+        apiProvider.overrideWithValue(api ?? FakeApi()),
         outboxProvider.overrideWith((ref) => Stream.value(outbox)),
         myAppointmentsProvider.overrideWith((ref) => Stream.value(appts)),
       ],
@@ -112,5 +117,34 @@ void main() {
     await t.pumpWidget(shell(const SalonsScreen()));
     await t.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/salons.png'));
+  });
+
+  testWidgets('book screen offline: no times, request can still be queued', (t) async {
+    await phone(t);
+    await t.pumpWidget(shell(const BookScreen(salonId: 's2'), online: false, api: OfflineApi()));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('service')));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Cut and blow-dry').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('stylist')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Jo').last);
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/book-offline.png'));
+  });
+
+  testWidgets('appointments online after the outbox synced', (t) async {
+    await phone(t);
+    final day = DateTime.now().add(const Duration(days: 3));
+    Appointment a(String id, String svc, int h, AppointmentStatus s, int cents) => Appointment(id: id, clientRef: id, salonId: 's2', serviceId: svc,
+        stylistId: 'jo', startsAt: DateTime(day.year, day.month, day.day, h), status: s, amountDueCents: cents, currency: 'gbp', updatedAt: DateTime.now());
+    await t.pumpWidget(shell(AppointmentsScreen(onPay: (_) async => true), appts: [
+      a('a1', 'v1', 10, AppointmentStatus.booked, 2400),
+      a('a2', 'v2', 14, AppointmentStatus.booked, 4500),
+      a('a3', 'v3', 16, AppointmentStatus.cancelled, 0),
+    ]));
+    await t.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/appointments-online.png'));
   });
 }
