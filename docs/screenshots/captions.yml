@@ -1,0 +1,5 @@
+01-salons.png: "Salons list, served from the phone's drift cache first, then refreshed"
+02-book.png: "Book: service, stylist and free slots; 20% deposit for long services"
+03-book-offline.png: "Booking with no signal: the request is saved to the outbox and sent on reconnect"
+04-appointments-offline.png: "Appointments offline: one request queued, one rejected because the slot was taken meanwhile"
+05-appointments-online.png: "Appointments after sync: the queued booking confirmed once, never twice"
